@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mold-Constrained Scheduling on Two Parallel Machines - Project Report</title>
+<style>
+  @page { size: A4; margin: 14mm 15mm 14mm 15mm; }
+  :root{
+    --navy:#2B2D42; --coral:#E07A5F; --blue:#3D85C6; --green:#81B29A; --purple:#9B72CF;
+    --sand:#F2CC8F; --ink:#26283a; --muted:#6b6f86; --paper:#fbfaf7; --line:#e7e3da;
+  }
+  *{ box-sizing:border-box; }
+  html{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  body{ font-family:"Segoe UI", "Helvetica Neue", Arial, sans-serif; color:var(--ink);
+        font-size:10.2pt; line-height:1.45; margin:0; }
+  h1{ font-size:21pt; margin:0; letter-spacing:-.3px; line-height:1.15; }
+  h2{ font-size:13.5pt; margin:14px 0 6px; color:var(--navy); display:flex; align-items:center; gap:9px; }
+  h2 .num{ display:inline-flex; width:26px; height:26px; border-radius:50%; background:var(--coral);
+           color:#fff; font-size:11pt; align-items:center; justify-content:center; flex:none; }
+  h3{ font-size:10.8pt; margin:10px 0 4px; color:var(--navy); }
+  p{ margin:4px 0 7px; }
+  .page{ page-break-after:always; break-after:page; }
+  .page:last-child{ page-break-after:auto; break-after:auto; }
+  .hero{ background:linear-gradient(120deg,#2B2D42 0%,#3b3f63 60%,#5a4f7c 100%); color:#fff;
+         border-radius:18px; padding:18px 22px 16px; position:relative; overflow:hidden; }
+  .hero .kicker{ text-transform:uppercase; letter-spacing:2px; font-size:8pt; color:#F2CC8F; }
+  .hero .sub{ color:#d9dbea; margin-top:5px; font-size:10pt; }
+  .hero svg.deco{ position:absolute; right:-10px; top:-12px; opacity:.22; }
+  .kpis{ display:flex; gap:9px; margin:11px 0 4px; }
+  .kpi{ flex:1; background:var(--paper); border:1.5px solid var(--line); border-radius:14px;
+        padding:8px 10px; display:flex; gap:9px; align-items:center; }
+  .kpi .ic{ width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex:none; }
+  .kpi b{ display:block; font-size:13.5pt; white-space:nowrap; line-height:1.1; color:var(--navy); }
+  .kpi span{ font-size:8pt; color:var(--muted); }
+  .two{ display:flex; gap:14px; align-items:flex-start; }
+  .two > *{ flex:1; min-width:0; }
+  .card{ background:var(--paper); border:1.5px solid var(--line); border-radius:14px; padding:9px 12px; }
+  .callout{ border-left:5px solid var(--coral); background:#fdf1ec; border-radius:0 12px 12px 0; padding:7px 12px; margin:7px 0; }
+  .callout.blue{ border-color:var(--blue); background:#eef4fb; }
+  .callout.green{ border-color:var(--green); background:#eef6f1; }
+  .formula{ font-family:"Cambria Math","Cambria",Georgia,serif; font-size:11pt; text-align:center; margin:5px 0; }
+  figure{ margin:6px 0; text-align:center; }
+  figure img{ max-width:100%; border-radius:10px; }
+  figcaption{ font-size:8.3pt; color:var(--muted); margin-top:2px; }
+  table{ border-collapse:separate; border-spacing:0; width:100%; font-size:9pt; }
+  th{ background:var(--navy); color:#fff; font-weight:600; padding:5px 7px; text-align:left; }
+  th:first-child{ border-radius:10px 0 0 0; } th:last-child{ border-radius:0 10px 0 0; }
+  td{ padding:4px 7px; border-bottom:1px solid var(--line); }
+  tr:nth-child(even) td{ background:#f7f5f0; }
+  td.r, th.r{ text-align:right; }
+  .pill{ display:inline-block; border-radius:999px; padding:0 8px; font-size:8pt; font-weight:600; color:#fff; }
+  .dot{ display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; vertical-align:middle; }
+  .small{ font-size:8.6pt; color:var(--muted); }
+  ul{ margin:3px 0 6px 0; padding-left:17px; } li{ margin:1.5px 0; }
+  .impact{ display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+  .impact .card{ display:flex; gap:10px; align-items:flex-start; }
+  .impact .badge{ width:40px; height:40px; flex:none; }
+  .foot{ font-size:8pt; color:var(--muted); text-align:center; margin-top:8px; }
+  code{ font-family:Consolas,monospace; font-size:8.8pt; background:#f1eee7; border-radius:5px; padding:0 4px; }
+  pre{ font-family:Consolas,monospace; font-size:8.4pt; background:#2B2D42; color:#e9e9f3; border-radius:12px; padding:8px 12px; margin:5px 0; white-space:pre-wrap; }
+</style>
+</head>
+<body>
+
+<!-- ============================== PAGE 1 ============================== -->
+<section class="page">
+  <div class="hero">
+    <svg class="deco" width="230" height="160" viewBox="0 0 230 160">
+      <g fill="none" stroke="#fff" stroke-width="6">
+        <circle cx="160" cy="70" r="46"/><circle cx="160" cy="70" r="16"/>
+        <path d="M160 14v14M160 112v14M104 70h14M202 70h14M121 31l10 10M189 99l10 10M121 109l10-10M189 41l10-10"/>
+      </g>
+    </svg>
+    <div class="kicker">Optimisation Combinatoire · Master Recherche · ISIMM 2025-2026</div>
+    <h1>Scheduling with Mold Constraints<br>on Two Parallel Machines</h1>
+    <div class="sub">P2 | mold | C<sub>max</sub> — greedy heuristics, simulated annealing and an exact Branch &amp; Bound,
+      tested on the 2,100 benchmark instances A. &nbsp;Author: Saif Eddin</div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="ic" style="background:#e4efe8">
+      <svg width="20" height="20" viewBox="0 0 20 20"><path d="M3 10.5l4.5 4.5L17 5" stroke="#3f8a64" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div><b>2100/2100</b><span>instances proved optimal</span></div></div>
+    <div class="kpi"><div class="ic" style="background:#e3edf8">
+      <svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="11" r="7" stroke="#3D85C6" stroke-width="2.2" fill="none"/><path d="M10 11V7M8 2h4" stroke="#3D85C6" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+      <div><b>67 s</b><span>for the full benchmark</span></div></div>
+    <div class="kpi"><div class="ic" style="background:#efe6f8">
+      <svg width="20" height="20" viewBox="0 0 20 20"><path d="M10 2c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-6 2 1 2 3 2 3s1-3 1-7z" fill="#9B72CF"/></svg></div>
+      <div><b>99.95 %</b><span>optimal with simulated annealing</span></div></div>
+    <div class="kpi"><div class="ic" style="background:#fbe8e1">
+      <svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="4" r="2.6" fill="#E07A5F"/><circle cx="5" cy="15" r="2.6" fill="#E07A5F"/><circle cx="15" cy="15" r="2.6" fill="#E07A5F"/><path d="M10 6.5L5.5 12.5M10 6.5l4.5 6" stroke="#E07A5F" stroke-width="1.8"/></svg></div>
+      <div><b>exact</b><span>B&amp;B verified by brute force</span></div></div>
+  </div>
+
+  <h2><span class="num">1</span>The problem in one picture</h2>
+  <p>A workshop has <b>two identical machines</b> and <b>n jobs</b>. Job <i>j</i> lasts <i>p<sub>j</sub></i> and needs
+  one <b>mold</b>. Each mold exists in a <b>single copy</b>: two jobs that share a mold can never run at the same
+  time, even on different machines. We want the smallest <b>makespan C<sub>max</sub></b>, the moment the last job ends.
+  Instances B add an <b>unavailability interval</b> d<sub>k</sub> after each use of mold k (cooling, cleaning).</p>
+
+  <svg width="100%" viewBox="0 0 720 230" font-family="Segoe UI, Arial" font-size="12">
+    <defs>
+      <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2B2D42"/></marker>
+      <marker id="ahr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#E07A5F"/></marker>
+    </defs>
+    <!-- job pool as a cloud of circles -->
+    <path d="M40 120c-25 0-30-40-5-45-5-30 35-40 50-20 15-25 60-15 55 15 30 5 25 50-5 50z" fill="#f4efe4" stroke="#d8cfbd" stroke-width="2"/>
+    <text x="85" y="62" text-anchor="middle" font-weight="700" fill="#2B2D42">jobs to do</text>
+    <circle cx="55" cy="95" r="11" fill="#3D85C6"/><circle cx="82" cy="88" r="9" fill="#E07A5F"/><circle cx="105" cy="100" r="12" fill="#3D85C6"/>
+    <circle cx="70" cy="112" r="8" fill="#81B29A"/><circle cx="125" cy="85" r="8" fill="#81B29A"/><circle cx="96" cy="118" r="7" fill="#E07A5F"/>
+    <!-- molds as gears -->
+    <g transform="translate(60,175)"><circle r="15" fill="none" stroke="#3D85C6" stroke-width="7" stroke-dasharray="6 4"/><circle r="6" fill="#3D85C6"/></g>
+    <g transform="translate(105,175)"><circle r="15" fill="none" stroke="#E07A5F" stroke-width="7" stroke-dasharray="6 4"/><circle r="6" fill="#E07A5F"/></g>
+    <g transform="translate(150,175)"><circle r="15" fill="none" stroke="#81B29A" stroke-width="7" stroke-dasharray="6 4"/><circle r="6" fill="#81B29A"/></g>
+    <text x="105" y="214" text-anchor="middle" fill="#6b6f86">one copy of each mold</text>
+    <path d="M165 100 C 200 100, 200 80, 228 80" stroke="#2B2D42" stroke-width="2" fill="none" marker-end="url(#ah)"/>
+    <path d="M165 110 C 200 110, 200 150, 228 150" stroke="#2B2D42" stroke-width="2" fill="none" marker-end="url(#ah)"/>
+    <!-- machine lanes (rounded conveyors) -->
+    <rect x="235" y="58" width="460" height="44" rx="22" fill="#eef1f8" stroke="#c9cfe3" stroke-width="2"/>
+    <rect x="235" y="128" width="460" height="44" rx="22" fill="#eef1f8" stroke="#c9cfe3" stroke-width="2"/>
+    <text x="250" y="50" font-weight="700" fill="#2B2D42">Machine 1</text><text x="250" y="190" font-weight="700" fill="#2B2D42">Machine 2</text>
+    <!-- jobs as capsules -->
+    <rect x="250" y="66" width="110" height="28" rx="14" fill="#3D85C6"/><text x="305" y="85" text-anchor="middle" fill="#fff">J1 · mold A</text>
+    <rect x="364" y="66" width="70" height="28" rx="14" fill="#81B29A"/><text x="399" y="85" text-anchor="middle" fill="#fff">J4</text>
+    <rect x="438" y="66" width="120" height="28" rx="14" fill="#E07A5F"/><text x="498" y="85" text-anchor="middle" fill="#fff">J3 · mold B</text>
+    <rect x="562" y="66" width="80" height="28" rx="14" fill="#3D85C6"/><text x="602" y="85" text-anchor="middle" fill="#fff">J6</text>
+    <rect x="250" y="136" width="90" height="28" rx="14" fill="#E07A5F"/><text x="295" y="155" text-anchor="middle" fill="#fff">J2 · B</text>
+    <!-- idle wait (hatched) -->
+    <rect x="344" y="136" width="16" height="28" rx="6" fill="none" stroke="#9aa0b8" stroke-dasharray="3 3"/>
+    <rect x="364" y="136" width="130" height="28" rx="14" fill="#3D85C6"/><text x="429" y="155" text-anchor="middle" fill="#fff">J5 · mold A</text>
+    <rect x="498" y="136" width="140" height="28" rx="14" fill="#81B29A"/><text x="568" y="155" text-anchor="middle" fill="#fff">J7</text>
+    <!-- conflict marker -->
+    <path d="M360 102 L360 128" stroke="#E07A5F" stroke-width="2.2" stroke-dasharray="4 3" marker-end="url(#ahr)"/>
+    <g transform="translate(300,112)"><circle r="11" fill="#fff" stroke="#E07A5F" stroke-width="2"/><path d="M-1 -6l-3 7h4l-1 6 5-8h-4l2-5z" fill="#E07A5F"/></g>
+    <text x="375" y="120" fill="#E07A5F" font-size="11">J5 waits: mold A is still busy on machine 1</text>
+    <!-- makespan -->
+    <path d="M648 50 L648 182" stroke="#2B2D42" stroke-width="2" stroke-dasharray="6 4"/>
+    <g transform="translate(672,205)"><rect x="-40" y="-14" width="80" height="24" rx="12" fill="#2B2D42"/><text text-anchor="middle" y="3" fill="#F2CC8F" font-weight="700">C<tspan baseline-shift="sub" font-size="9">max</tspan></text></g>
+  </svg>
+
+  <div class="two">
+    <div>
+      <h3>Why it is hard</h3>
+      <p>With one mold per job and no conflicts the problem is already P2||C<sub>max</sub>, which contains
+      PARTITION: it is <b>NP-hard</b>. The mold constraint adds a second, hidden resource that can force
+      machines to wait, as J5 does above.</p>
+      <div class="callout blue"><b>Lower bound used everywhere.</b> If any schedule reaches it, that schedule is optimal.</div>
+    </div>
+    <div>
+      <svg width="100%" viewBox="0 0 330 150" font-family="Segoe UI, Arial" font-size="11">
+        <!-- three pillars as circles feeding a max -->
+        <g><circle cx="52" cy="42" r="34" fill="#e3edf8"/><text x="52" y="38" text-anchor="middle" font-weight="700" fill="#2b5f93">⌈Σp / 2⌉</text><text x="52" y="53" text-anchor="middle" fill="#2b5f93" font-size="9">work sharing</text></g>
+        <g><circle cx="165" cy="42" r="34" fill="#e4efe8"/><text x="165" y="38" text-anchor="middle" font-weight="700" fill="#3f8a64">max p</text><text x="165" y="53" text-anchor="middle" fill="#3f8a64" font-size="9">no splitting</text></g>
+        <g><circle cx="278" cy="42" r="34" fill="#fbe8e1"/><text x="278" y="38" text-anchor="middle" font-weight="700" fill="#b4553a">mold load</text><text x="278" y="53" text-anchor="middle" fill="#b4553a" font-size="9">one mold at a time</text></g>
+        <path d="M60 78 Q 120 110 155 116 M165 78 L165 110 M270 78 Q 210 110 175 116" stroke="#9aa0b8" stroke-width="2" fill="none"/>
+        <path d="M165 102 l18 16 -18 16 -18 -16z" fill="#2B2D42"/><text x="165" y="122" text-anchor="middle" fill="#F2CC8F" font-weight="700" font-size="9">max</text>
+        <text x="200" y="137" fill="#2B2D42" font-weight="700">= LB</text>
+      </svg>
+    </div>
+  </div>
+  <div class="callout"><b>A finding about the reference file.</b> The file given with the subject
+    (<code>res_B&amp;B2_instancesA.txt</code>) contains ⌈Σp/2⌉ for all 2,100 instances, i.e. the optimum <i>without</i> molds.
+    It is a lower bound, not the mold optimum. For M ≥ 5 our proven optimum equals it on every instance. For M = 2 the mold
+    load is larger on 416 of 420 instances, so those reference values cannot be reached by any feasible schedule.</div>
+</section>
+
+<!-- ============================== PAGE 2 ============================== -->
+<section class="page">
+  <h2><span class="num">2</span>Software architecture</h2>
+  <p>The solver is a small Python package, <code>moldsched</code>, with no dependency outside the standard library
+  (matplotlib and pandas are used only for figures). Data flows from left to right; the lower bound is shared by every
+  method so that each one can <b>stop as soon as optimality is proved</b>.</p>
+
+  <svg width="100%" viewBox="0 0 740 300" font-family="Segoe UI, Arial" font-size="11.5">
+    <defs>
+      <marker id="a2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5a5f7a"/></marker>
+      <linearGradient id="gH" x1="0" x2="1"><stop offset="0" stop-color="#3D85C6"/><stop offset="1" stop-color="#5aa0dc"/></linearGradient>
+      <linearGradient id="gS" x1="0" x2="1"><stop offset="0" stop-color="#9B72CF"/><stop offset="1" stop-color="#b993e3"/></linearGradient>
+    </defs>
+    <!-- input document with wavy bottom -->
+    <path d="M20 40h86l18 18v62c-22 10-44-10-66 0s-38 6-38 6z" fill="#f4efe4" stroke="#c9bfa8" stroke-width="2"/>
+    <path d="M106 40v18h18" fill="none" stroke="#c9bfa8" stroke-width="2"/>
+    <g stroke="#c9bfa8" stroke-width="2"><path d="M34 70h60M34 82h70M34 94h50"/></g>
+    <text x="70" y="150" text-anchor="middle" font-weight="700" fill="#2B2D42">instance file</text>
+    <text x="70" y="164" text-anchor="middle" fill="#6b6f86" font-size="10">A or B format</text>
+    <!-- generator dice -->
+    <g transform="translate(70,225)"><rect x="-24" y="-24" width="48" height="48" rx="12" fill="#fff" stroke="#c9bfa8" stroke-width="2" transform="rotate(-10)"/>
+      <circle cx="-9" cy="-9" r="4" fill="#E07A5F"/><circle cx="0" cy="0" r="4" fill="#E07A5F"/><circle cx="9" cy="9" r="4" fill="#E07A5F"/></g>
+    <text x="70" y="272" text-anchor="middle" font-weight="700" fill="#2B2D42">random generator</text>
+    <path d="M128 85 C 150 85, 150 120, 168 120" stroke="#5a5f7a" stroke-width="2" fill="none" marker-end="url(#a2)"/>
+    <path d="M100 222 C 150 222, 150 140, 168 135" stroke="#5a5f7a" stroke-width="2" fill="none" marker-end="url(#a2)"/>
+    <!-- parser hexagon -->
+    <path d="M178 128 l18-32 h44 l18 32 -18 32 h-44z" fill="#2B2D42"/>
+    <text x="218" y="125" text-anchor="middle" fill="#fff" font-weight="700">parser</text>
+    <text x="218" y="140" text-anchor="middle" fill="#F2CC8F" font-size="10">instance.py</text>
+    <path d="M258 128 L 284 128" stroke="#5a5f7a" stroke-width="2" marker-end="url(#a2)"/>
+    <!-- lower bound shield -->
+    <path d="M330 84 l40 14 v30 c0 26 -22 40 -40 48 c-18 -8 -40 -22 -40 -48 v-30z" fill="#F2CC8F" stroke="#d9a94a" stroke-width="2"/>
+    <text x="330" y="124" text-anchor="middle" font-weight="700" fill="#2B2D42">lower</text>
+    <text x="330" y="138" text-anchor="middle" font-weight="700" fill="#2B2D42">bound</text>
+    <text x="330" y="194" text-anchor="middle" fill="#6b6f86" font-size="10">bounds.py</text>
+    <path d="M372 128 L 396 128" stroke="#5a5f7a" stroke-width="2" marker-end="url(#a2)"/>
+    <!-- heuristics: three stacked capsules -->
+    <rect x="402" y="78" width="118" height="28" rx="14" fill="url(#gH)"/><text x="461" y="97" text-anchor="middle" fill="#fff" font-weight="600">LPT</text>
+    <rect x="402" y="114" width="118" height="28" rx="14" fill="url(#gH)"/><text x="461" y="133" text-anchor="middle" fill="#fff" font-weight="600">mold dispatching</text>
+    <rect x="402" y="150" width="118" height="28" rx="14" fill="url(#gH)"/><text x="461" y="169" text-anchor="middle" fill="#fff" font-weight="600">GRASP</text>
+    <text x="461" y="196" text-anchor="middle" fill="#6b6f86" font-size="10">heuristics.py · best one kept</text>
+    <path d="M522 128 L 546 128" stroke="#5a5f7a" stroke-width="2" marker-end="url(#a2)"/>
+    <!-- SA as flame blob -->
+    <path d="M590 70 c10 22 38 30 38 62 a38 38 0 0 1 -76 0 c0 -18 12 -26 14 -40 c10 8 12 18 12 18 s6 -20 12 -40z" fill="url(#gS)"/>
+    <text x="590" y="134" text-anchor="middle" fill="#fff" font-weight="700">simulated</text>
+    <text x="590" y="148" text-anchor="middle" fill="#fff" font-weight="700">annealing</text>
+    <text x="590" y="194" text-anchor="middle" fill="#6b6f86" font-size="10">metaheuristics.py</text>
+    <path d="M630 128 L 652 128" stroke="#5a5f7a" stroke-width="2" marker-end="url(#a2)"/>
+    <!-- B&B diamond with tree -->
+    <path d="M696 84 l40 44 -40 44 -40 -44z" fill="#2B2D42"/>
+    <g fill="#F2CC8F"><circle cx="696" cy="110" r="5"/><circle cx="684" cy="130" r="4.5"/><circle cx="708" cy="130" r="4.5"/><circle cx="696" cy="148" r="4"/></g>
+    <path d="M696 110 L684 130 M696 110 L708 130 M708 130 L696 148" stroke="#F2CC8F" stroke-width="1.6"/>
+    <text x="696" y="194" text-anchor="middle" font-weight="700" fill="#2B2D42">Branch &amp; Bound</text>
+    <!-- shortcut: stop when UB = LB -->
+    <path d="M330 80 C 380 30, 640 30, 692 80" stroke="#E07A5F" stroke-width="2" stroke-dasharray="6 4" fill="none" marker-end="url(#a2)"/>
+    <text x="510" y="22" text-anchor="middle" fill="#E07A5F" font-weight="600">skip the search when a heuristic already reaches LB</text>
+    <!-- outputs -->
+    <path d="M696 200 C 696 240, 640 250, 600 250" stroke="#5a5f7a" stroke-width="2" fill="none" marker-end="url(#a2)"/>
+    <!-- schedule cylinder -->
+    <g transform="translate(540,230)"><ellipse cx="0" cy="0" rx="52" ry="10" fill="#81B29A"/><path d="M-52 0v36a52 10 0 0 0 104 0V0" fill="#81B29A"/><ellipse cx="0" cy="0" rx="52" ry="10" fill="#a6cdb7"/>
+      <text y="26" text-anchor="middle" fill="#fff" font-weight="700">schedule</text></g>
+    <path d="M486 250 L 440 250" stroke="#5a5f7a" stroke-width="2" marker-end="url(#a2)"/>
+    <path d="M486 262 C 460 285, 330 285, 300 262" stroke="#5a5f7a" stroke-width="2" fill="none" marker-end="url(#a2)"/>
+    <!-- gantt icon -->
+    <g transform="translate(360,232)"><rect x="-58" y="-6" width="116" height="44" rx="12" fill="#fff" stroke="#d8cfbd" stroke-width="2"/>
+      <rect x="-48" y="2" width="40" height="10" rx="5" fill="#3D85C6"/><rect x="-6" y="2" width="30" height="10" rx="5" fill="#E07A5F"/>
+      <rect x="-48" y="18" width="22" height="10" rx="5" fill="#81B29A"/><rect x="-22" y="18" width="62" height="10" rx="5" fill="#3D85C6"/></g>
+    <text x="360" y="292" text-anchor="middle" font-weight="700" fill="#2B2D42">Gantt chart</text>
+    <!-- csv/chart icon -->
+    <g transform="translate(250,232)"><circle r="24" fill="#fff" stroke="#d8cfbd" stroke-width="2" cy="14"/>
+      <rect x="-12" y="16" width="6" height="12" rx="2" fill="#9B72CF"/><rect x="-3" y="8" width="6" height="20" rx="2" fill="#9B72CF"/><rect x="6" y="2" width="6" height="26" rx="2" fill="#9B72CF"/></g>
+    <text x="250" y="292" text-anchor="middle" font-weight="700" fill="#2B2D42">CSV + figures</text>
+  </svg>
+
+  <div class="two">
+    <div>
+      <h3>Module map</h3>
+      <svg width="100%" viewBox="0 0 340 250" font-family="Segoe UI, Arial" font-size="10.5">
+        <g stroke="#d2cdc2" stroke-width="2">
+          <path d="M170 125 L170 40 M170 125 L265 70 M170 125 L290 160 M170 125 L215 225 M170 125 L120 225 M170 125 L50 165 M170 125 L72 60"/>
+        </g>
+        <circle cx="170" cy="125" r="44" fill="#2B2D42"/>
+        <text x="170" y="121" text-anchor="middle" fill="#fff" font-weight="700" font-size="12">moldsched</text>
+        <text x="170" y="136" text-anchor="middle" fill="#F2CC8F" font-size="9.5">solver.py · cli.py</text>
+        <g><circle cx="170" cy="32" r="26" fill="#f4efe4" stroke="#c9bfa8" stroke-width="2"/><text x="170" y="36" text-anchor="middle">instance</text></g>
+        <g><circle cx="270" cy="64" r="28" fill="#e4efe8" stroke="#81B29A" stroke-width="2"/><text x="270" y="68" text-anchor="middle">schedule</text></g>
+        <g><circle cx="295" cy="162" r="26" fill="#fdf3dc" stroke="#d9a94a" stroke-width="2"/><text x="295" y="166" text-anchor="middle">bounds</text></g>
+        <g><circle cx="218" cy="222" r="27" fill="#e3edf8" stroke="#3D85C6" stroke-width="2"/><text x="218" y="226" text-anchor="middle">heuristics</text></g>
+        <g><circle cx="115" cy="222" r="27" fill="#efe6f8" stroke="#9B72CF" stroke-width="2"/><text x="115" y="219" text-anchor="middle">meta-</text><text x="115" y="231" text-anchor="middle">heuristics</text></g>
+        <g><circle cx="45" cy="160" r="28" fill="#e9eaf1" stroke="#2B2D42" stroke-width="2"/><text x="45" y="157" text-anchor="middle">branch_</text><text x="45" y="169" text-anchor="middle">bound</text></g>
+        <g><circle cx="68" cy="58" r="28" fill="#fbe8e1" stroke="#E07A5F" stroke-width="2"/><text x="68" y="55" text-anchor="middle">generator</text><text x="68" y="67" text-anchor="middle">+ gantt</text></g>
+      </svg>
+    </div>
+    <div>
+      <h3>Key design choices</h3>
+      <ul>
+        <li><b>One representation, always feasible.</b> A solution for the heuristics is a <i>priority list</i> of jobs.
+          It is decoded by mold-aware list scheduling: each job goes where it can start earliest, after its machine
+          and its mold are free. No repair step is ever needed.</li>
+        <li><b>Independent checker.</b> <code>Schedule.is_feasible()</code> re-checks every machine and mold
+          (including d<sub>k</sub>) for every schedule written in the results.</li>
+        <li><b>Certified answers.</b> Every row of the results states LB, the value found and whether it is proved optimal.</li>
+        <li><b>Reproducible.</b> Fixed random seeds, a parallel experiment runner and an analysis script
+          rebuild every number and figure in this report.</li>
+        <li><b>Tested.</b> 54 pytest cases, including B&amp;B compared with brute-force enumeration on 40 small instances
+          with and without unavailability intervals.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="callout green"><b>What was fixed in the old version.</b> The first B&amp;B explored a single fixed job order, so it was not
+    exact, and its bound ignored molds, so it proved only 41 % of the 929 instances it had time to run in more than an hour.
+    The simulated annealing always moved jobs from machine 1, and every iteration ran an O(n²) feasibility test.
+    The mold count and class were never saved in the results. All of these are fixed.</div>
+</section>
+
+<!-- ============================== PAGE 3 ============================== -->
+<section class="page">
+  <h2><span class="num">3</span>The solution methods</h2>
+  <div class="two">
+    <div class="card">
+      <h3 style="margin-top:2px"><span class="dot" style="background:#E07A5F"></span>LPT (baseline)</h3>
+      <p>Longest jobs first, each placed where it can start earliest. Classic for P2||C<sub>max</sub>, but it ignores
+      which mold is the bottleneck.</p>
+      <h3><span class="dot" style="background:#3D85C6"></span>Mold dispatching rule (new)</h3>
+      <p>Step by step, among the jobs that can start the <b>earliest</b>, take the one whose <b>mold still has the most work</b>,
+      then the longest. It keeps the critical mold running without pause, which is exactly what the mold bound requires.</p>
+      <h3><span class="dot" style="background:#81B29A"></span>GRASP</h3>
+      <p>The same rule, but the job is drawn at random among the best 30 % candidates; 20 restarts, early stop at LB.</p>
+    </div>
+    <div>
+      <h3 style="margin-top:2px"><span class="dot" style="background:#9B72CF"></span>Simulated annealing loop</h3>
+      <svg width="100%" viewBox="0 0 330 215" font-family="Segoe UI, Arial" font-size="10.5">
+        <defs><marker id="a3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9B72CF"/></marker></defs>
+        <circle cx="165" cy="110" r="78" fill="none" stroke="#e5daf3" stroke-width="16"/>
+        <path d="M200 40 A78 78 0 0 1 240 95" stroke="#9B72CF" stroke-width="2.4" fill="none" marker-end="url(#a3)"/>
+        <path d="M238 140 A78 78 0 0 1 195 182" stroke="#9B72CF" stroke-width="2.4" fill="none" marker-end="url(#a3)"/>
+        <path d="M130 182 A78 78 0 0 1 90 135" stroke="#9B72CF" stroke-width="2.4" fill="none" marker-end="url(#a3)"/>
+        <path d="M92 80 A78 78 0 0 1 130 40" stroke="#9B72CF" stroke-width="2.4" fill="none" marker-end="url(#a3)"/>
+        <g><rect x="115" y="14" width="100" height="34" rx="17" fill="#9B72CF"/><text x="165" y="28" text-anchor="middle" fill="#fff" font-weight="700">perturb</text><text x="165" y="41" text-anchor="middle" fill="#f0e8fb" font-size="9">swap / re-insert</text></g>
+        <g><ellipse cx="262" cy="118" rx="52" ry="22" fill="#fff" stroke="#9B72CF" stroke-width="2"/><text x="262" y="115" text-anchor="middle" font-weight="700" fill="#2B2D42">decode</text><text x="262" y="128" text-anchor="middle" fill="#6b6f86" font-size="9">list scheduling</text></g>
+        <g><path d="M165 166 l40 22 -40 22 -40 -22z" fill="#F2CC8F" stroke="#d9a94a" stroke-width="2"/><text x="165" y="186" text-anchor="middle" font-weight="700" fill="#2B2D42">accept?</text><text x="165" y="198" text-anchor="middle" fill="#6b6f86" font-size="8.5">e^(−Δ/T)</text></g>
+        <g><path d="M48 96 h40 l14 18 -14 18 h-40 l-14 -18z" fill="#2B2D42"/><text x="68" y="112" text-anchor="middle" fill="#fff" font-weight="700">cool</text><text x="68" y="124" text-anchor="middle" fill="#F2CC8F" font-size="9">T ← αT</text></g>
+        <text x="165" y="104" text-anchor="middle" fill="#9B72CF" font-weight="700" font-size="12">3000 iter.</text>
+        <text x="165" y="120" text-anchor="middle" fill="#6b6f86" font-size="9.5">stop at C<tspan font-size="7">max</tspan> = LB</text>
+      </svg>
+    </div>
+  </div>
+
+  <h3><span class="dot" style="background:#2B2D42"></span>Exact Branch &amp; Bound</h3>
+  <div class="two">
+    <div style="flex:1.05">
+      <svg width="100%" viewBox="0 0 360 230" font-family="Segoe UI, Arial" font-size="10">
+        <g stroke="#b7bccf" stroke-width="2" fill="none">
+          <path d="M180 30 L95 90 M180 30 L265 90 M95 90 L50 150 M95 90 L140 150 M265 90 L225 150 M265 90 L310 150 M140 150 L115 205 M140 150 L165 205 M225 150 L225 205"/>
+        </g>
+        <circle cx="180" cy="30" r="17" fill="#2B2D42"/><text x="180" y="34" text-anchor="middle" fill="#fff" font-weight="700">root</text>
+        <circle cx="95" cy="90" r="21" fill="#3D85C6"/><text x="95" y="93" text-anchor="middle" fill="#fff" font-size="8.5">J1→M1</text>
+        <circle cx="265" cy="90" r="21" fill="#3D85C6"/><text x="265" y="93" text-anchor="middle" fill="#fff" font-size="8.5">J2→M1</text>
+        <circle cx="50" cy="150" r="14" fill="#f1d3c9"/><path d="M42 142l16 16M58 142l-16 16" stroke="#E07A5F" stroke-width="3"/>
+        <circle cx="140" cy="150" r="14" fill="#3D85C6"/>
+        <circle cx="225" cy="150" r="14" fill="#3D85C6"/>
+        <circle cx="310" cy="150" r="14" fill="#f1d3c9"/><path d="M302 142l16 16M318 142l-16 16" stroke="#E07A5F" stroke-width="3"/>
+        <circle cx="115" cy="205" r="13" fill="#f1d3c9"/><path d="M108 198l14 14M122 198l-14 14" stroke="#E07A5F" stroke-width="3"/>
+        <path d="M165 191 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#F2CC8F" stroke="#d9a94a" stroke-width="1.5"/>
+        <circle cx="225" cy="205" r="13" fill="#d7dbe8"/><text x="225" y="209" text-anchor="middle" fill="#6b6f86">dup</text>
+        <text x="14" y="185" fill="#E07A5F" font-weight="600">LB ≥ best → pruned</text>
+        <text x="185" y="225" fill="#b48a2c" font-weight="600">optimal leaf</text>
+        <text x="245" y="200" fill="#6b6f86">same schedule,</text><text x="245" y="212" fill="#6b6f86">never generated</text>
+      </svg>
+    </div>
+    <div>
+      <ul>
+        <li><b>Branching:</b> choose the next (job, machine) pair; the job starts as soon as its machine and its mold are free.</li>
+        <li><b>Why exact:</b> in an optimal schedule pushed to the left, every job starts when its machine or its mold becomes free.
+          Listing jobs by start time and rebuilding them gives the same schedule, so the tree contains an optimum.</li>
+        <li><b>No duplicates:</b> jobs are added in non-decreasing (start, machine) order; identical jobs are tried once;
+          the first job is fixed on machine 1.</li>
+        <li><b>Bound at each node:</b> max of current makespan, ⌈(load<sub>1</sub>+load<sub>2</sub>+remaining)/2⌉ and,
+          for every mold, <i>ready time + remaining work</i>.</li>
+        <li><b>Warm start:</b> the best heuristic gives the first upper bound; the search stops at once if it equals LB.</li>
+      </ul>
+    </div>
+  </div>
+  <h3><span class="dot" style="background:#81B29A"></span>Output: from instance to readable plan</h3>
+  <figure><img src="../../results/figures/gantt_example.png" style="max-height:175px">
+    <figcaption>Optimal schedule of instance N50_M5_C1_I1 (C<sub>max</sub> = LB = 142): one row per machine, one colour per mold.
+    No two blocks of the same colour overlap in time.</figcaption></figure>
+
+</section>
+
+<!-- ============================== PAGE 4 ============================== -->
+<section class="page">
+  <h2><span class="num">4</span>Experimental results</h2>
+  <p>All 2,100 instances A (N = 50…400, M = 2…20, six classes of durations) were solved with a 10 s B&amp;B limit,
+  10 processes in parallel. Total wall-clock time: <b>67 seconds</b>. Every schedule passed the independent feasibility check.</p>
+
+  <figure><img src="../../results/figures/best_rate_by_N.png" style="max-height:250px">
+    <figcaption>Share of instances on which each method reaches the optimum. The dashed line (B&amp;B) is at 100 % for every N.</figcaption></figure>
+
+  <div class="two">
+    <div>
+      <table>
+        <tr><th>Method</th><th class="r">optimal</th><th class="r">mean gap</th><th class="r">time, N=400</th></tr>
+        <tr><td><span class="dot" style="background:#E07A5F"></span>LPT</td><td class="r">19.5 %</td><td class="r">1.34 %</td><td class="r">0.002 s</td></tr>
+        <tr><td><span class="dot" style="background:#3D85C6"></span>Mold dispatching</td><td class="r">79.4 %</td><td class="r">0.045 %</td><td class="r">0.26 s</td></tr>
+        <tr><td><span class="dot" style="background:#81B29A"></span>GRASP</td><td class="r">97.9 %</td><td class="r">0.001 %</td><td class="r">0.58 s</td></tr>
+        <tr><td><span class="dot" style="background:#9B72CF"></span>Simulated annealing</td><td class="r">99.95 %</td><td class="r">≈ 0 %</td><td class="r">0.04 s</td></tr>
+        <tr><td><span class="dot" style="background:#2B2D42"></span><b>Branch &amp; Bound</b></td><td class="r"><b>100 %</b></td><td class="r"><b>0 %</b></td><td class="r">&lt; 0.01 s</td></tr>
+      </table>
+      <p class="small">Gap = (C<sub>max</sub> − LB) / LB. SA starts from the best greedy schedule; its time is the extra time only.</p>
+    </div>
+    <div>
+      <svg width="100%" viewBox="0 0 320 150" font-family="Segoe UI, Arial" font-size="10.5">
+        <text x="160" y="14" text-anchor="middle" font-weight="700" fill="#2B2D42">Old version vs this version</text>
+        <!-- donut old -->
+        <g transform="translate(80,80)">
+          <circle r="42" fill="none" stroke="#eee8dc" stroke-width="14"/>
+          <circle r="42" fill="none" stroke="#E07A5F" stroke-width="14" stroke-dasharray="108 264" transform="rotate(-90)" stroke-linecap="round"/>
+          <text y="-2" text-anchor="middle" font-weight="700" font-size="16" fill="#2B2D42">41 %</text>
+          <text y="13" text-anchor="middle" fill="#6b6f86" font-size="9">proved optimal</text>
+          <text y="62" text-anchor="middle" fill="#6b6f86">929 inst. · &gt; 1 h</text>
+        </g>
+        <path d="M140 80 h36" stroke="#2B2D42" stroke-width="2.4" marker-end="url(#ah)"/>
+        <g transform="translate(238,80)">
+          <circle r="42" fill="none" stroke="#81B29A" stroke-width="14"/>
+          <text y="-2" text-anchor="middle" font-weight="700" font-size="16" fill="#2B2D42">100 %</text>
+          <text y="13" text-anchor="middle" fill="#6b6f86" font-size="9">proved optimal</text>
+          <text y="62" text-anchor="middle" fill="#6b6f86">2100 inst. · 67 s</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <div class="two">
+    <figure><img src="../../results/figures/runtime_by_N.png"><figcaption>Mean time per method (log scale). Everything stays under one second.</figcaption></figure>
+    <figure><img src="../../results/figures/mold_bound_vs_reference.png"><figcaption>With 2 molds the mold load is the binding bound; from 5 molds on, the work-sharing bound is.</figcaption></figure>
+  </div>
+  <div class="callout blue"><b>Reading the results.</b> Instances A turn out to be "easy" once the mold bound is known: a good heuristic reaches LB
+    and the proof is immediate. B&amp;B had to search on only one instance (444 nodes). On our 18 generated instances B with unavailability
+    intervals, the bound is less tight: B&amp;B needed 38,000 nodes for a 30-job instance and left one 60-job instance at a 1.8 % gap after 30 s.
+    Instances B are where future work should go.</div>
+</section>
+
+<!-- ============================== PAGE 5 ============================== -->
+<section class="page">
+  <h2><span class="num">5</span>Industry impact</h2>
+  <div class="impact">
+    <div class="card"><svg class="badge" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#e3edf8"/><rect x="10" y="12" width="20" height="16" rx="4" fill="#3D85C6"/><rect x="15" y="8" width="10" height="6" rx="2" fill="#2b5f93"/></svg>
+      <div><b>Plastic injection &amp; die casting.</b> A mold can cost tens of thousands of euros, so a plant owns one copy and
+      presses compete for it. Shorter makespan = more parts per shift with the same equipment.</div></div>
+    <div class="card"><svg class="badge" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#fbe8e1"/><circle cx="20" cy="20" r="10" fill="none" stroke="#E07A5F" stroke-width="5"/></svg>
+      <div><b>Tyres, rubber, glass, metal forming.</b> Same shared-tool structure, plus cooling or cleaning after each use:
+      exactly the unavailability intervals of instances B.</div></div>
+    <div class="card"><svg class="badge" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#efe6f8"/><rect x="11" y="11" width="18" height="18" rx="3" fill="#9B72CF"/><path d="M11 16h-4M11 24h-4M29 16h4M29 24h4M16 11V7M24 11V7M16 29v4M24 29v4" stroke="#9B72CF" stroke-width="2"/></svg>
+      <div><b>Semiconductors.</b> Lithography masks (reticles) are shared between steppers; two machines can never expose
+      with the same reticle at the same time.</div></div>
+    <div class="card"><svg class="badge" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#e4efe8"/><path d="M20 10v20M10 20h20" stroke="#3f8a64" stroke-width="6" stroke-linecap="round"/></svg>
+      <div><b>Hospitals and laboratories.</b> Shared instrument kits that need sterilisation between uses, in operating rooms
+      or analysis labs.</div></div>
+  </div>
+  <p style="margin-top:8px">For a planner the tool brings three things: <b>speed</b> (an optimal plan in under a second, so it can re-plan during a shift),
+  a <b>quality certificate</b> (the lower bound says how far a plan can be from the best one), and a <b>readable output</b>
+  (the Gantt chart of section 3).</p>
+
+  <h2><span class="num">6</span>Conclusion and future work</h2>
+  <div class="two">
+    <div>
+      <ul>
+        <li>The mold load bound is the key ingredient: it makes every instance A provably optimal in milliseconds.</li>
+        <li>A dispatching rule that serves the busiest mold first is far better than LPT (79 % vs 19 % optimal).</li>
+        <li>Simulated annealing on priority lists closes almost all remaining gaps, and an exact B&amp;B certifies the rest.</li>
+        <li>The reference file shipped with the subject is the no-mold relaxation, not the mold optimum.</li>
+      </ul>
+    </div>
+    <div>
+      <ul>
+        <li><b>Next:</b> run the full instances B set and strengthen the bound with unavailability (e.g. pairing molds).</li>
+        <li>Add tabu search or a genetic algorithm for instances B, and memoisation (dominance on states) in B&amp;B.</li>
+        <li>Extend to m &gt; 2 machines and to several copies of a mold.</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Reproduce everything</h3>
+<pre>pip install -r requirements.txt
+python -m pytest -q                                   # 54 tests
+python scripts/run_experiments.py data/instances_A.txt -o results/results_A.csv \
+       --reference data/reference_P2_relaxation_A.txt
+python scripts/analyze_results.py results/results_A.csv -o results
+python -m moldsched data/instances_A.txt --index 61 --gantt gantt.png</pre>
+  <p class="small"><b>References.</b> [1] A. Ben Hmida, M. Jemmali, Near-Optimal Solutions for Mold Constraints on Two Parallel Machines,
+  Studies in Informatics and Control 31(1), 2022. [2] T. Chung et al., Minimizing the makespan on two identical parallel machines with mold
+  constraints, Computers &amp; Operations Research 105, 2019. [3] L. C. R. Soares et al., Computers &amp; Operations Research 139, 2022.</p>
+</section>
+</body>
+</html>
